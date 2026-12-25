@@ -1,0 +1,19 @@
+## Interface: 16001
+## Title: Crate Expectations
+## Notes: Compare Waylaid Crate bundles and shop only for the shortfall. /crates
+## Author: maciekish
+## X-Website: https://github.com/maciekish/CrateExpectations
+## Version: 0.1.0
+## Dependencies: SwicUI
+## OptionalDeps: Auctionator, Mastercraft, Skillet
+## SavedVariables: CrateExpectationsStock
+## SavedVariablesPerCharacter: CrateExpectationsDB
+## IconTexture: Interface\AddOns\CrateExpectations\Badge
+## AddonCompartmentFunc: CrateExpectations_Toggle
+
+Language.lua
+Market.lua
+Inventory.lua
+Plan.lua
+Panel.lua
+Main.lua
