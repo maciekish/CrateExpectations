@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str((Path(os.getenv("PREFLIGHT_DIR", "../Preflight")) / "tools").resolve()))
 import preview
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageChops
 
 dest = Path(sys.argv[1])
 dest.mkdir(parents=True, exist_ok=True)
@@ -139,20 +139,32 @@ function scene(theme,view,zoom)
             if view=="bank" then sim.row("src:bank"):Click(); sim.fire("BANKFRAME_OPENED") end
             if view=="alt" then sim.row("src:alts"):Click(); sim.row("freeze"):Click() end
         end
-        if view=="shop" or view=="coins" then sim.row("shopping"):Click() end
+        if view=="shop" or view=="coins" or view=="overlap" then sim.row("shopping"):Click() end
+        if view=="overlap" then
+            sim.row("gear"):Click()
+            f=sim.settings
+        end
     end
     f:Resize()
     f:Fire("OnUpdate",1)
     f.body:Fire("OnUpdate",1)
     f.viewport:Fire("OnUpdate",1)
     if drawer then f.bar:PointChevron(view~="bar",true) end
+    -- Preflight orders drawing by frame level. Encode the client's
+    -- primary sort (inherited stratum) once, after all layout is done.
+    local stride=1
+    local strata={BACKGROUND=0,LOW=1,MEDIUM=2,HIGH=3,DIALOG=4,FULLSCREEN=5,FULLSCREEN_DIALOG=6,TOOLTIP=7}
+    for _,frame in ipairs(sim.wow.frames) do stride=math.max(stride,frame.level+1) end
+    for _,frame in ipairs(sim.wow.frames) do
+        frame.level=frame.level+stride*strata[frame:GetFrameStrata()]
+    end
     return sim.wow.frames
 end
 """)
 
 themes = [t.id for t in lua.globals().SwicUI.themes.values()]
 themes += [t + ":art" for t in themes]
-views = ("window", "compare", "bank", "alt", "shop", "coins", "empty", "General", "Theme", "Language", "drawer", "bar", *preview.DOCKS)
+views = ("window", "compare", "bank", "alt", "shop", "coins", "empty", "General", "overlap", "Theme", "Language", "drawer", "bar", *preview.DOCKS)
 warnings = set()
 zoom = int(os.getenv("ZOOM", 1))
 for theme in themes:
@@ -161,6 +173,20 @@ for theme in themes:
         img = preview.render(lua.globals().scene(theme, view, zoom), zoom, flags, view)
         img.save(dest / (theme.replace(":", "-") + "-" + view + ".png"))
         warnings.update(flags)
+        if view in ("General", "overlap"):
+            # Both windows are centered. The opaque interior of Settings
+            # must not contain a single pixel of the shopping list behind it.
+            f = lua.globals().sim.settings
+            w, h = round(f.GetWidth(f) * zoom), round(f.GetHeight(f) * zoom)
+            x, y = (img.width - w) // 2, (img.height - h) // 2
+            # SwicUI paints the solid panel two units under the
+            # illustrated rim. The outside decoration is transparent.
+            pad = round((f.theme.frame.rim - 2) * zoom) if f.theme.artistic else 0
+            inside = img.crop((x+pad, y+pad, x+w-pad, y+h-pad)).convert("RGB")
+            if view == "General":
+                reference = inside
+            elif ImageChops.difference(reference, inside).getbbox():
+                raise SystemExit(f"{theme}: Settings changes when the shopping list is behind it")
 print(f"Checked {len(themes)*len(views)} layouts")
 if warnings:
     raise SystemExit(f"Text overflow: {sorted(warnings)}")

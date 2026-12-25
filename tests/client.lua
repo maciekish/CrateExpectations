@@ -3,6 +3,16 @@ local wow = dofile(library.."/tests/wow.lua")
 local F = getmetatable(UIParent).__index
 local S = {wow=wow, now=1800000000, price=150, level=40, bank=3, carried=6}
 local listeners, timers
+-- The public 1.12.0 mock ignores strata. Model inheritance here too so
+-- the same overlap regression runs with both the pinned and newer library.
+if not F.GetFrameStrata then
+    function F:SetFrameStrata(name) self.strata=name end
+    function F:GetFrameStrata()
+        return self.strata or (self.parent and self.parent:GetFrameStrata()) or "MEDIUM"
+    end
+    function F:SetToplevel(on) self.toplevel=on end
+    function F:IsToplevel() return self.toplevel==true end
+end
 function F:SetAttribute(k,v) self.attrs=self.attrs or {}; self.attrs[k]=v end
 function F:GetAttribute(k) return self.attrs and self.attrs[k] end
 -- Approximate glyph advance as in SwicUI, but inline textures occupy

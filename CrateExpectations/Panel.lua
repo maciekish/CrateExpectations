@@ -523,6 +523,7 @@ local function buildSettings(class)
     settings = UI.new({id=addonName.."Settings",title=title,translate=L,tabs=tabs,logo=logo,sidebar=page,
         open=open,select=open,redraw=render,click=change,
         scaleChanged=function(n) db.scalePercent=n; panel:Resize(); desk:Resize() end},pos)
+    if not settings:IsToplevel() then settings:SetToplevel(true) end
     sync = UI.bindThemes(panel,settings,db,class,redraw)
 end
 
@@ -546,6 +547,12 @@ function A.initPanel(saved, choices, update)
         hidden=function() panel.bar:PointChevron(false) end,
         minimapTip="Left-click: crates. Right-click: settings."}
     panel = UI.new(opts,db)
+    -- SwicUI 1.12.0 predates separate working and Settings strata.
+    -- Only adjust our own frames on clients still running that release.
+    if not panel:IsToplevel() then
+        panel:SetFrameStrata("HIGH")
+        panel:SetToplevel(true)
+    end
     desk = A.newDesk(db,panel,dispatch)
     buildSettings(class)
     SLASH_CRATEEXPECTATIONS1 = "/crates"
