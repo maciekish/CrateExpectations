@@ -1,9 +1,40 @@
 local addon, A = ...
 local UI, L = SwicUI, A.L
 local WIDTH, HEIGHT, LEFT = 924, 540, 276
-local sources = {{"auto","Auto"},{"bags","Bags"},{"bank","Bank"},{"alts","Alts"},{"ah","AH"}}
-local heads = {"Material","Need","Bags","Bank","Alts","Buy","Cost"}
-local columns = {{52,197},{251,51},{303,54},{358,55},{414,53},{468,47},{516,98}}
+local sources = {
+    {"auto","Auto","Bags first, then enabled bank and alts, then AH."},
+    {"bags","Bags","Wait for the full bundle in your bags. No purchases."},
+    {"bank","Bank","Use bags and your bank only. Wait for any shortfall."},
+    {"alts","Alts","Use bags and alts only. Choose a sender if several have stock."},
+    {"ah","AH","Use bags, then buy the rest. Ignore bank and alts."},
+}
+local columns = {
+    {52,180,"Material","One bundle fills one crate. The price below is per item."},
+    {234,51,"Need","Total items required, before using your stock."},
+    {286,52,"Bags","In your bags, including the reagent bag."},
+    {339,52,"Bank","In your character bank, even if disabled for Auto."},
+    {392,52,"Alts","Last known transferable stock, even if disabled for Auto."},
+    {445,47,"Buy","Quantity to buy after reservations. Waiting items are not ordered."},
+    {493,121,"AH cost","Estimated cost of the Buy column, not the whole bundle. Prices can vary by quantity."},
+}
+
+local function switch(label,on)
+    return L(label)..": "..L(on and "On" or "Off")
+end
+
+function A.autoText(e)
+    return L("Auto").."  ·  "..switch("Bank",e.bank~=false).."  ·  "..switch("Alts",e.alts~=false)
+end
+
+function A.stockSetting(key,e)
+    local bank=key=="bank"
+    local scope=bank and "Use your character bank before buying. Guild and account banks are excluded."
+        or "Use unbound items last seen in the bags and banks of same-realm, same-faction alts."
+    return {key=key,on=e[key]~=false,label=L(bank and "Auto: use bank" or "Auto: use alts"),
+        detail=L(bank and "Character bank only" or "Same realm and faction"),
+        tip=L(scope).."\n"..L("Source buttons override Auto for that crate.").."\n"..L("Click to toggle. Saved for this character.")}
+end
+
 local function fit(label,text)
     label:SetText(text)
     if label:GetUnboundedStringWidth() <= label:GetWidth() then return end
@@ -12,6 +43,29 @@ local function fit(label,text)
         s = s:gsub("[^\128-\191][\128-\191]*$", "")
         label:SetText(s.."…")
     until s=="" or label:GetUnboundedStringWidth() <= label:GetWidth()
+end
+
+-- Treat coin strings as atomic. For exceptional prices with many digits,
+-- show a lower bound in whole gold and keep the exact amount on hover.
+local function price(label,text,cost)
+    if not cost or not text:find("|[TA]") then fit(label,text); return end
+    label:SetText(text)
+    if label:GetUnboundedStringWidth() <= label:GetWidth() then return end
+    local remainder=cost%10000
+    local short=C_CurrencyInfo.GetCoinTextureString(cost-remainder,11)
+    label:SetText((text:find("≈",1,true) and "≈ " or "")..(remainder>0 and "> " or "")..short)
+end
+
+local function quote(label,q,money)
+    if not q then fit(label,L("No price")); return end
+    local unit=money(q.unit,12)
+    local each=L("%s each",unit)
+    local age="  ·  "..L(q.age)
+    for _,line in ipairs({each.."  ·  "..q.source..age, each..age, each, unit}) do
+        label:SetText(line)
+        if label:GetUnboundedStringWidth() <= label:GetWidth() then return end
+    end
+    price(label,unit,q.unit)
 end
 
 local function paint(label, text, color)
@@ -53,8 +107,10 @@ function A.newDesk(db,host,dispatch)
     local function activate(self,key)
         dispatch(self.data,key,self)
     end
+    local controls={}
     local function control(parent,x,y,w,h,id)
         local b = button(parent,x,y,w,h,activate)
+        controls[b]=true
         b.data = {key=id}
         return b
     end
@@ -122,7 +178,7 @@ function A.newDesk(db,host,dispatch)
         b.icon:SetTexCoord(.06,.94,.06,.94)
         b.name = label(b,52,5,201,23,"name",c.white)
         b.state = label(b,52,29,103,18,"detail",c.dim)
-        b.price = label(b,153,27,98,22,"value",c.gold,"RIGHT")
+        b.price = label(b,130,27,121,22,"value",c.gold,"RIGHT")
         fill(b,8,56,244,1,c.rule,"BORDER")
         left[i]=b
     end
@@ -135,7 +191,11 @@ function A.newDesk(db,host,dispatch)
     fill(heading,0,0,620,27,c.field)
     local header = {}
     for i,col in ipairs(columns) do
-        header[i]=label(heading,col[1],0,col[2],27,"group",c.dim,i==1 and "LEFT" or i==7 and "RIGHT" or "CENTER")
+        local b=button(heading,col[1],0,col[2],27)
+        controls[b]=true
+        b.data={key="head:"..col[3]}
+        b.caption=label(b,0,0,col[2],27,"group",c.dim,i==1 and "LEFT" or i==7 and "RIGHT" or "CENTER")
+        header[i]=b
     end
     local tableArea = block(main,0,95,620,240)
     for i=1,5 do
@@ -146,8 +206,8 @@ function A.newDesk(db,host,dispatch)
         b.mark = fill(b,0,1,3,46,c.mint,"BORDER")
         b.icon = u.art(b,"",12,9,30,30)
         b.icon:SetTexCoord(.07,.93,.07,.93)
-        b.name = label(b,52,4,197,22,"name",c.white)
-        b.detail = label(b,52,24,197,17,"detail",c.dim)
+        b.name = label(b,52,4,180,22,"name",c.white)
+        b.detail = label(b,52,24,180,17,"detail",c.dim)
         b.nums={}
         for k=2,7 do
             local col = columns[k]
@@ -163,6 +223,10 @@ function A.newDesk(db,host,dispatch)
     for i,pair in ipairs(sources) do
         chips[i] = chip(toolbar,104+(i-1)*103,0,99,34,"src:"..pair[1])
     end
+    local defaults=block(main,0,342,620,35)
+    local autoLabel=label(defaults,7,0,193,34,"tab",c.dim)
+    local toggles={bank=chip(defaults,207,0,201,34,"auto:bank"),
+        alts=chip(defaults,413,0,201,34,"auto:alts")}
     local more,less = arrows(main,447,14,"right")
     local foot = block(main,0,389,620,60)
     fill(foot,0,0,620,1,c.edge)
@@ -226,8 +290,9 @@ function A.newDesk(db,host,dispatch)
                     local src = row.source~="auto" and L(({bags="Bags",bank="Bank",alts="Alts",ah="AH"})[row.source])
                     caption = (src and src.." · " or "")..row.pick.mat.name
                 end
+                price(b.price,row.skip and "–" or item.value,row.pick and row.pick.cost)
+                b.state:SetWidth(math.max(68,191-b.price:GetUnboundedStringWidth()))
                 fit(b.state,caption)
-                fit(b.price,row.skip and "–" or item.value)
                 b.price:SetTextColor(unpack(item.color))
             end
         end
@@ -249,7 +314,13 @@ function A.newDesk(db,host,dispatch)
         more:SetShown(#items>5 and r>0)
         less:SetShown(#items>5 and r+5<#items)
         heading:SetShown(#items>0)
-        for k,key in ipairs(heads) do header[k]:SetText(L(key)) end
+        for i,col in ipairs(columns) do
+            local b,tip=header[i],col[4]
+            if v.shop and i==1 then tip="Combined quantities for the selected bundles."
+            elseif v.shop and i>=3 and i<=5 then tip="These columns show items allocated to this plan, not everything you own." end
+            b.title,b.tip=L(col[3]),L(tip)
+            b.caption:SetText(b.title)
+        end
         for i,b in ipairs(right) do
             local data=items[r+i]
             b:SetShown(data~=nil)
@@ -264,7 +335,7 @@ function A.newDesk(db,host,dispatch)
                 b.icon:SetTexture(m.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
                 fit(b.name,m.name)
                 local q=m.quote
-                fit(b.detail,q and q.source.."  ·  "..L(q.age).."  ·  "..v.money(q.unit) or L("No price"))
+                quote(b.detail,q,v.money)
                 b.detail:SetTextColor(unpack((not q or q.stale) and c.amber or c.dim))
                 local nums=b.nums
                 showCount(nums[2],o.need,c.white,c.dim)
@@ -272,7 +343,7 @@ function A.newDesk(db,host,dispatch)
                 showCount(nums[4],v.shop and o.bank or m.bank,c.white,c.dim)
                 showCount(nums[5],v.shop and o.alts or m.alts,c.white,c.dim)
                 showCount(nums[6],m.id and o.buy,c.gold,c.dim)
-                fit(nums[7],data.value)
+                price(nums[7],data.value,o.cost)
                 nums[7]:SetTextColor(unpack(data.color))
             end
         end
@@ -288,7 +359,9 @@ function A.newDesk(db,host,dispatch)
         gear.tip = L("Settings")
         shop:SetShown(v.plan.total>0)
         shop.caption:SetText(L(v.shop and "Show plan" or "Shopping list"))
-        fit(shop.cost,v.total)
+        shop.title=L("Shopping list")
+        shop.tip=v.list[1] and v.list[1].tip
+        price(shop.cost,v.total,v.plan.cost)
         drawLeft(v)
         drawTable(v)
         local row = v.row
@@ -301,12 +374,24 @@ function A.newDesk(db,host,dispatch)
         toolbar:SetShown(row~=nil and not row.skip and not row.crate.blocked and #v.items>0)
         source:SetText(L("Source"))
         for i,b in ipairs(chips) do
-            local id,key=unpack(sources[i])
+            local id,key,tip=unpack(sources[i])
             local on=row and (row.source or "auto")==id
             b.line:SetShown(on==true)
-            b.tip=L(id=="alts" and "Choose an alt" or id=="auto" and "Use your bags, bank and alts first." or "Use bags first, then the selected source.")
+            b.title,b.tip=L(key),L(tip)
+            if id=="auto" then b.tip=b.tip.."\n"..A.autoText(db.enabled) end
             b.caption:SetTextColor(unpack(on and c.gold or c.dim))
             fit(b.caption,L(key))
+        end
+        defaults:SetShown(v.shop)
+        if v.shop then
+            fit(autoLabel,L("Auto uses").."  ·  "..L("Bags"))
+            for id,b in pairs(toggles) do
+                local setting=A.stockSetting(id,db.enabled)
+                b.title,b.tip=setting.label,setting.tip
+                b.line:SetShown(setting.on)
+                b.caption:SetTextColor(unpack(setting.on and c.gold or c.dim))
+                fit(b.caption,switch(id=="bank" and "Bank" or "Alts",setting.on))
+            end
         end
         fit(nextLabel,v.nextLabel)
         fit(hint,v.hint)
@@ -323,6 +408,12 @@ function A.newDesk(db,host,dispatch)
         export:SetShown(v.export or false)
         export.caption:SetText(L("Send to Auctionator"))
         export.tip=L("Replace only the Auctionator list named Crate Expectations. No automatic purchases.")
+        -- A scan or a settings change may arrive without another mouse-enter.
+        local owner=GameTooltip:GetOwner()
+        if controls[owner] and GameTooltip:IsShown() then
+            if owner:IsVisible() and owner.tip then owner:GetScript("OnEnter")(owner)
+            else GameTooltip:Hide() end
+        end
     end
     return f
 end

@@ -399,6 +399,172 @@ A.phrases = {
     },
     ["Review purchases"] = {"Einkäufe prüfen", "Revisar compras", "Vérifier les achats", "Sprawdź zakupy", "Revisar compras", "Проверить покупки"},
     ["Follow prices"] = {"Preise verfolgen", "Seguir precios", "Suivre les prix", "Śledź ceny", "Acompanhar preços", "Следить за ценами"},
+
+    ["AH cost"] = {"AH-Kosten", "Subasta: coste", "Coût à l’HV", "Koszt na AH", "Custo no leilão", "На аукционе"},
+    ["AH estimate"] = {"AH-Schätzung", "Subasta: estimación", "Estimation à l’HV", "Wycena na AH", "Estimativa no leilão", "Оценка на аукционе"},
+    ["Auto uses"] = {"Auto nutzt", "Auto usa", "Auto utilise", "Auto używa", "Auto usa", "Авто берёт"},
+    ["Auto: use bank"] = {"Auto: Bank nutzen", "Auto: usar el banco", "Auto : utiliser la banque", "Auto: uwzględnij bank", "Auto: usar o banco", "Авто: учесть банк"},
+    ["Auto: use alts"] = {"Auto: Twinks nutzen", "Auto: usar alts", "Auto : utiliser les rerolls", "Auto: uwzględnij alty", "Auto: usar alts", "Авто: учесть альтов"},
+    ["Character bank only"] = {"Nur persönliche Bank", "Solo el banco del personaje", "Banque du personnage", "Tylko bank postaci", "Só o banco do personagem", "Только банк персонажа"},
+    ["Same realm and faction"] = {"Gleicher Realm, gleiche Fraktion", "Mismo reino y facción", "Même royaume et même faction", "Ten sam serwer i frakcja", "Mesmo reino e facção", "Тот же мир и та же фракция"},
+    ["Use your character bank before buying. Guild and account banks are excluded."] = {
+        "Nutze vor dem Kauf deine persönliche Bank. Gilden- und Accountbank zählen nicht.",
+        "Usa primero el banco de tu personaje. No cuentan los bancos de hermandad ni de cuenta.",
+        "Utilisez la banque du personnage avant d’acheter. Les banques de guilde et de compte sont exclues.",
+        "Przed zakupem sięgnij do banku postaci. Banki gildii i konta nie są uwzględniane.",
+        "Use o banco do personagem antes de comprar. Os bancos da guilda e da conta não entram no cálculo.",
+        "До покупки используйте запасы из банка персонажа. Банки гильдии и учётной записи не учитываются."
+    },
+    ["Use unbound items last seen in the bags and banks of same-realm, same-faction alts."] = {
+        "Nutze ungebundene Gegenstände aus den zuletzt erfassten Taschen und Banken deiner Twinks auf demselben Realm und in derselben Fraktion.",
+        "Usa los objetos sin vincular del último registro de bolsas y bancos de tus alts del mismo reino y facción.",
+        "Utilisez les objets non liés du dernier relevé des sacs et banques de vos rerolls du même royaume et de la même faction.",
+        "Uwzględnij niezwiązane przedmioty z ostatniego odczytu toreb i banków altów z tego samego serwera i tej samej frakcji.",
+        "Use os itens não vinculados do último registro das bolsas e dos bancos dos seus alts do mesmo reino e da mesma facção.",
+        "Учитывать непривязанные предметы по последним данным о сумках и банках альтов из того же игрового мира и той же фракции."
+    },
+    ["Source buttons override Auto for that crate."] = {
+        "Die gewählte Quelle ersetzt Auto nur für diese Kiste.", "El origen elegido sustituye a Auto solo para esta caja.",
+        "Le choix d’une source remplace le mode Auto pour cette caisse.", "Wybór źródła zastępuje tryb Auto dla tej skrzyni.",
+        "A origem escolhida substitui o modo Auto só nesta caixa.", "Выбранный источник заменяет режим «Авто» только для этого ящика."
+    },
+    ["Only purchases are priced. Owned items cost nothing here."] = {
+        "Nur Einkäufe zählen. Vorhandene Gegenstände kosten hier nichts.",
+        "Solo se suman las compras. Lo que ya tienes no tiene coste.",
+        "Seuls les achats comptent. Les objets déjà en votre possession ne coûtent rien ici.",
+        "Koszt obejmuje tylko zakupy. Za posiadane przedmioty nic tu nie płacisz.",
+        "Só as compras entram no custo. Os itens que você já tem não custam nada aqui.",
+        "В сумму входят только покупки. Свои предметы считаются бесплатными."
+    },
+    ["Allocated items"] = {"Eingeplante Gegenstände", "Objetos asignados", "Objets affectés", "Przydzielone przedmioty", "Itens alocados", "Выделенные предметы"},
+    ["Buy at AH"] = {"Im AH kaufen", "Comprar en subasta", "Acheter à l’HV", "Kup na AH", "Comprar no leilão", "Купить на аукционе"},
+    ["Waiting for stock: %d"] = {"Warten auf Nachschub: %d", "En espera de material: %d", "En attente de stock : %d", "Czekają na materiały: %d", "Aguardando estoque: %d", "Ждут пополнения: %d"},
+    ["Skipped: %d"] = {"Übersprungen: %d", "Omitidas: %d", "Ignorées : %d", "Pominięto: %d", "Ignoradas: %d", "Пропущено: %d"},
+    ["No bundle selected: %d"] = {"Kein Paket gewählt: %d", "Sin lote elegido: %d", "Sans lot sélectionné : %d", "Bez wybranego zestawu: %d", "Sem lote escolhido: %d", "Набор не выбран: %d"},
+    ["Manual sources: %d"] = {"Manuelle Quellen: %d", "Orígenes manuales: %d", "Sources manuelles : %d", "Źródła wybrane ręcznie: %d", "Origens manuais: %d", "Источник задан вручную: %d"},
+    ["Some purchases have no price. The total is unknown."] = {
+        "Für einige Einkäufe fehlen Preise. Die Gesamtkosten sind unbekannt.", "Faltan precios de algunas compras. Se desconoce el total.",
+        "Il manque le prix de certains achats. Total inconnu.", "Brak cen części zakupów. Łączny koszt jest nieznany.",
+        "Faltam preços de algumas compras. O total é desconhecido.", "Нет цен на часть покупок. Итоговая сумма неизвестна."
+    },
+    ["≈ Old or undated prices. Scan again before buying."] = {
+        "≈ Alte Preise oder Preise ohne Datum. Vor dem Kauf erneut scannen.", "≈ Precios antiguos o sin fecha. Vuelve a escanear antes de comprar.",
+        "≈ Prix anciens ou non datés. Relancez l’analyse avant d’acheter.", "≈ Ceny są nieaktualne lub bez daty. Ponów skan przed zakupem.",
+        "≈ Preços antigos ou sem data. Faça outra varredura antes de comprar.", "≈ Цены устарели или не датированы. Обновите их перед покупкой."
+    },
+    ["Click to review pickups, purchases and Auto settings."] = {
+        "Klicken, um Abholungen, Einkäufe und Auto-Einstellungen zu prüfen.",
+        "Haz clic para revisar las recogidas, las compras y los ajustes de Auto.",
+        "Cliquez pour vérifier les retraits, les achats et les réglages du mode Auto.",
+        "Kliknij, aby sprawdzić odbiory, zakupy i ustawienia trybu Auto.",
+        "Clique para conferir as retiradas, as compras e os ajustes do modo Auto.",
+        "Нажмите, чтобы проверить, что забрать и купить, и настроить режим «Авто»."
+    },
+    ["Click to return to your crates."] = {
+        "Klicken, um zu deinen Kisten zurückzukehren.", "Haz clic para volver a tus cajas.",
+        "Cliquez pour revenir à vos caisses.", "Kliknij, aby wrócić do swoich skrzyń.",
+        "Clique para voltar às suas caixas.", "Нажмите, чтобы вернуться к ящикам."
+    },
+    ["One bundle fills one crate. The price below is per item."] = {
+        "Ein Paket füllt eine Kiste. Unten steht der Stückpreis.", "Un lote llena una caja. Debajo se muestra el precio por unidad.",
+        "Un lot remplit une caisse. Le prix ci-dessous est unitaire.", "Jeden zestaw wypełnia jedną skrzynię. Poniżej widzisz cenę za sztukę.",
+        "Um lote enche uma caixa. O preço abaixo é por unidade.", "Один набор заполняет один ящик. Ниже указана цена за штуку."
+    },
+    ["Combined quantities for the selected bundles."] = {
+        "Gesamtmengen für die gewählten Pakete.", "Cantidades totales de los lotes elegidos.",
+        "Quantités totales des lots sélectionnés.", "Łączne ilości dla wybranych zestawów.",
+        "Quantidades totais dos lotes escolhidos.", "Общее количество для выбранных наборов."
+    },
+    ["Total items required, before using your stock."] = {
+        "Gesamtbedarf vor Abzug deiner Vorräte.", "Cantidad necesaria antes de descontar tus existencias.",
+        "Quantité nécessaire avant déduction de vos stocks.", "Łączna liczba potrzebnych sztuk przed odjęciem zapasów.",
+        "Total necessário antes de descontar seu estoque.", "Сколько нужно до вычета ваших запасов."
+    },
+    ["In your bags, including the reagent bag."] = {
+        "In deinen Taschen, einschließlich der Reagenzientasche.", "En tus bolsas, incluida la de componentes.",
+        "Dans vos sacs, y compris celui des composants.", "W twoich torbach, w tym w torbie na materiały.",
+        "Nas suas bolsas, incluindo a de reagentes.", "В ваших сумках, включая сумку для реагентов."
+    },
+    ["In your character bank, even if disabled for Auto."] = {
+        "In deiner persönlichen Bank, auch wenn sie für Auto deaktiviert ist.", "En el banco de tu personaje, aunque esté desactivado en Auto.",
+        "Dans la banque du personnage, même si elle est désactivée en mode Auto.", "W banku postaci, nawet jeśli tryb Auto go pomija.",
+        "No banco do personagem, mesmo se estiver desativado no modo Auto.", "В банке персонажа, даже если он отключён в режиме «Авто»."
+    },
+    ["Last known transferable stock, even if disabled for Auto."] = {
+        "Zuletzt erfasste übertragbare Vorräte, auch wenn Auto sie nicht nutzt.",
+        "Últimas existencias transferibles registradas, aunque Auto las ignore.",
+        "Dernier stock transférable connu, même si le mode Auto l’ignore.",
+        "Ostatni znany stan zapasów do przekazania, nawet jeśli tryb Auto je pomija.",
+        "Último estoque transferível registrado, mesmo se o modo Auto o ignorar.",
+        "Доступные для передачи запасы по последним данным, даже если режим «Авто» их не учитывает."
+    },
+    ["These columns show items allocated to this plan, not everything you own."] = {
+        "Diese Spalten zeigen nur die für diesen Plan reservierten Mengen, nicht deinen gesamten Vorrat.",
+        "Estas columnas muestran lo asignado al plan, no todo lo que tienes.",
+        "Ces colonnes indiquent les quantités affectées à ce plan, pas tout votre stock.",
+        "Te kolumny pokazują tylko przedmioty przydzielone do tego planu, a nie całe zapasy.",
+        "Estas colunas mostram os itens alocados para este plano, não tudo que você tem.",
+        "В этих столбцах показаны предметы, выделенные для этого плана, а не все ваши запасы."
+    },
+    ["Quantity to buy after reservations. Waiting items are not ordered."] = {
+        "Kaufmenge nach Berücksichtigung der Reservierungen. Ausstehende Gegenstände werden nicht bestellt.",
+        "Cantidad que comprar tras las reservas. Lo que está en espera no se pide.",
+        "Quantité à acheter après réservation. Les objets en attente ne sont pas commandés.",
+        "Liczba sztuk do kupienia po uwzględnieniu rezerwacji. Oczekujące przedmioty nie trafiają na listę zakupów.",
+        "Quantidade a comprar após as reservas. Itens em espera ficam fora da lista de compras.",
+        "Сколько купить с учётом резерва. Предметы в ожидании не попадают в список покупок."
+    },
+    ["Estimated cost of the Buy column, not the whole bundle. Prices can vary by quantity."] = {
+        "Geschätzte Kosten für die Spalte „Kauf“, nicht für das ganze Paket. Preise können je nach Menge variieren.",
+        "Coste estimado de la columna «Falta», no del lote entero. Los precios pueden variar según la cantidad.",
+        "Coût estimé de la colonne « Achat », pas du lot entier. Les prix peuvent varier selon la quantité.",
+        "Szacowany koszt z kolumny „Kup”, nie całego zestawu. Ceny mogą zależeć od liczby sztuk.",
+        "Custo estimado da coluna “Falta”, não do lote inteiro. Os preços podem variar conforme a quantidade.",
+        "Оценка затрат по столбцу «Куп.», а не за весь набор. Цена может зависеть от количества."
+    },
+    ["Bags first, then enabled bank and alts, then AH."] = {
+        "Zuerst Taschen, dann Bank und Twinks, falls aktiviert, zuletzt das AH.",
+        "Primero bolsas, luego banco y alts si están activados y por último la subasta.",
+        "D’abord les sacs, puis la banque et les rerolls si activés, enfin l’HV.",
+        "Najpierw torby, potem włączone źródła (bank i alty), na końcu AH.",
+        "Primeiro as bolsas, depois banco e alts se ativados e, por fim, o leilão.",
+        "Сначала сумки, затем банк и альты, если включены, и в конце аукцион."
+    },
+    ["Wait for the full bundle in your bags. No purchases."] = {
+        "Warte, bis das ganze Paket in deinen Taschen ist. Keine Einkäufe.", "Espera a tener el lote entero en tus bolsas. Sin compras.",
+        "Attendez d’avoir le lot complet dans vos sacs. Aucun achat.", "Poczekaj na pełny zestaw w torbach. Bez zakupów.",
+        "Espere ter o lote completo nas bolsas. Sem compras.", "Дождитесь полного набора в сумках. Без покупок."
+    },
+    ["Use bags and your bank only. Wait for any shortfall."] = {
+        "Nutze nur Taschen und deine Bank. Warte auf fehlende Gegenstände.",
+        "Usa solo tus bolsas y tu banco. Espera a tener lo que falte.",
+        "Utilisez seulement vos sacs et votre banque. Attendez les objets manquants.",
+        "Użyj tylko toreb i banku. Poczekaj na brakujące przedmioty.",
+        "Use só as bolsas e o seu banco. Aguarde os itens que faltam.",
+        "Используйте только сумки и свой банк. Дождитесь недостающих предметов."
+    },
+    ["Use bags and alts only. Choose a sender if several have stock."] = {
+        "Nutze nur Taschen und Twinks. Bei mehreren Twinks mit Vorräten wähle den Absender.",
+        "Usa solo bolsas y alts. Si varios tienen existencias, elige quién las envía.",
+        "Utilisez seulement vos sacs et vos rerolls. Si plusieurs ont du stock, choisissez l’expéditeur.",
+        "Użyj tylko toreb i altów. Jeśli kilka altów ma zapasy, wybierz nadawcę.",
+        "Use só bolsas e alts. Se vários tiverem estoque, escolha quem envia.",
+        "Используйте только сумки и альтов. Если запасы есть у нескольких альтов, выберите отправителя."
+    },
+    ["Use bags, then buy the rest. Ignore bank and alts."] = {
+        "Nutze deine Taschen und kaufe den Rest. Bank und Twinks zählen nicht.",
+        "Usa tus bolsas y compra el resto. Ignora el banco y los alts.",
+        "Utilisez vos sacs et achetez le reste. Ignorez la banque et les rerolls.",
+        "Użyj zapasów z toreb i dokup resztę. Pomiń bank i alty.",
+        "Use as bolsas e compre o restante. Ignore o banco e os alts.",
+        "Используйте запасы из сумок, остальное купите. Банк и альты не учитываются."
+    },
+    ["%s each"] = {"je %s", "%s c/u", "%s l’unité", "%s/szt.", "%s cada", "%s за шт."},
+    ["Click to toggle. Saved for this character."] = {
+        "Zum Umschalten klicken. Wird für diesen Charakter gespeichert.", "Haz clic para cambiar. Se guarda para este personaje.",
+        "Cliquez pour activer ou désactiver. Réglage propre à ce personnage.", "Kliknij, aby przełączyć. Ustawienie zapisuje się dla tej postaci.",
+        "Clique para alternar. A opção fica salva para este personagem.", "Нажмите для переключения. Настройка сохранится для этого персонажа."
+    },
 }
 
 function A.L(key, ...)

@@ -5,6 +5,30 @@ local S = {wow=wow, now=1800000000, price=150, level=40, bank=3, carried=6}
 local listeners, timers
 function F:SetAttribute(k,v) self.attrs=self.attrs or {}; self.attrs[k]=v end
 function F:GetAttribute(k) return self.attrs and self.attrs[k] end
+-- Approximate glyph advance as in SwicUI, but inline textures occupy
+-- their explicit width, not the width of their file paths.
+function F:GetUnboundedStringWidth()
+    local icons = 0
+    local text = self.text:gsub("|T[^|]-:%d+:(%d+)|t",function(w)
+        icons = icons+tonumber(w)
+        return ""
+    end)
+    return icons+#text:gsub("[\128-\191]","")*(self.fs or 12)*.58
+end
+C_CurrencyInfo = {}
+function C_CurrencyInfo.GetCoinTextureString(copper,size)
+    size = size or 14
+    local parts = {}
+    local function add(n,metal)
+        if n>0 or (copper==0 and metal=="Copper") then
+            parts[#parts+1] = ("%d|TInterface\\MoneyFrame\\UI-%sIcon:%d:%d|t"):format(n,metal,size,size)
+        end
+    end
+    add(math.floor(copper/10000),"Gold")
+    add(math.floor(copper/100)%100,"Silver")
+    add(copper%100,"Copper")
+    return table.concat(parts," ")
+end
 function InCombatLockdown() return false end
 function F:RegisterEvent(event) listeners[event] = self end
 function S.fire(event,...)
@@ -66,8 +90,8 @@ C_Item={
  RequestLoadItemDataByID=function() S.requested=true end,
 }
 Auctionator={API={v1={
- GetAuctionPriceByItemID=function(_,id) return ({80,S.price,400,610,60,85,1800})[id] end,
- GetAuctionAgeByItemID=function(_,id) return id==4 and 2 or 0 end,
+ GetAuctionPriceByItemID=function(_,id) return ({80,S.price,400,610,60,85,S.orePrice or 1800})[id] end,
+ GetAuctionAgeByItemID=function(_,id) return id==4 and 2 or id==7 and S.oreAge or 0 end,
  RegisterForDBUpdate=function(_,cb) S.update=cb end,
  ConvertToSearchString=function(_,term) return term.searchString.." x"..term.quantity end,
  CreateShoppingList=function(_,name,terms) S.exported=terms end,

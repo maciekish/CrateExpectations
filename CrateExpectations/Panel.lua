@@ -12,20 +12,25 @@ local function logo(parent,x,y,size)
     badge:SetTexture(icon)
 end
 
-local function money(cost)
+-- Let the client supply the coin art and denomination spacing. Never
+-- shorten the resulting inline texture tags as if they were plain text.
+local function money(cost,size,old)
     if not cost then return L("No price") end
-    local g, s, c = math.floor(cost/10000), math.floor(cost/100)%100, cost%100
-    if g >= 1000 then return g.."g" end
-    if g > 0 then return ("%dg %02ds %02dc"):format(g,s,c) end
-    return s > 0 and ("%ds %02dc"):format(s,c) or c.."c"
+    local prefix = old and "≈ " or ""
+    if db.enabled.drawer and size==12 and cost>=10000000 and cost%10000>0 then
+        -- The narrow readout still has the exact price in its tooltip.
+        prefix = prefix.."> "
+        cost = cost-cost%10000
+    end
+    return prefix..C_CurrencyInfo.GetCoinTextureString(cost,size)
 end
 
-local function status(o)
+local function status(o,size)
     if o.rank == 1 then return L("Ready") end
     if o.rank == 2 then return L("Collect") end
     if o.rank == 8 then return L("Wait for %d",o.wait) end
     if o.thin then return L("Low stock") end
-    return (o.rank == 4 and "~" or "")..money(o.cost)
+    return money(o.cost,size,o.rank==4)
 end
 
 local function color(o)
@@ -39,7 +44,7 @@ end
 
 local function source(mat)
     local q = mat.quote
-    local lines = {q and L("%s  ·  %s  ·  %s each%s",q.source,L(q.age),money(q.unit),
+    local lines = {q and L("%s  ·  %s  ·  %s each%s",q.source,L(q.age),money(q.unit,14),
         q.stale and L(" (rescan)") or "") or L("No price. Scan in Mastercraft or Auctionator.")}
     if q and q.available then lines[#lines+1] = L("%d listed at scan time",q.available) end
     if not mat.id then lines[#lines+1] = L("Item not cached. Counts unverified.") end
@@ -54,6 +59,19 @@ local function source(mat)
     return table.concat(lines,"\n")
 end
 
+local function allocation(o)
+    local tip = {source(o.mat),
+        L("Use %d bags · %d bank · %d alts · buy %d",o.bags,o.bank,o.alts,o.buy)}
+    if o.alts>0 then tip[#tip+1]=A.fetchText(o) end
+    if o.buy>0 then
+        local cost = o.unknown and L("Unpriced") or money(o.cost,14,o.stale or o.rank==4)
+        tip[#tip+1]=L("AH cost")..": "..cost
+    end
+    if o.wait>0 then tip[#tip+1]=L("Waiting for stock: %d",o.wait) end
+    if (o.reserved or 0)>0 then tip[#tip+1]=L("%d reserved for other crates.",o.reserved) end
+    return table.concat(tip,"\n")
+end
+
 local function back(rows,label,detail)
     rows[1] = {key="back",label=label,detail=detail,icon="!",value=L("Back"),color=panel.theme.colors.gold}
 end
@@ -62,47 +80,81 @@ local function compare(rows,row)
     back(rows,row.crate.label,row.crate.blocked and L(row.crate.blocked) or (row.pin and L("Pinned · click again for Auto") or L("Choose one bundle · click to pin")))
     for _, o in ipairs(row.options) do
         local m = o.mat
-        local tip = source(m).."\n"..L("Use %d bags · %d bank · %d alts · buy %d",o.bags,o.bank,o.alts,o.buy)
-        if o.reserved > 0 then tip = tip.."\n"..L("%d reserved for other crates.",o.reserved) end
         local detail = L("Bags %d   Bank %d   Alts %d   Buy %d",m.bags,m.bank,m.alts,o.buy)
         if not m.id then detail = L("Item not cached · check stock") end
         local chosen = row.pick == o
         rows[#rows+1] = {key="option:"..m.name, label=L("%d × %s",o.need,m.name),
-            detail=detail, value=status(o), texture=m.icon, complete=chosen, icon=chosen and "C" or "I",
-            tickColor=color(o), color=color(o), tip=tip, option=o,
+            detail=detail, value=status(o,db.enabled.drawer and 12 or 13), texture=m.icon, complete=chosen, icon=chosen and "C" or "I",
+            tickColor=color(o), color=color(o), tip=allocation(o), option=o,
             iconTip=Skillet and L("Right-click: find in the open Skillet profession.")}
     end
 end
 
-local function estimate(entry)
+local function estimate(entry,size)
     if entry.unknown then return L("Unpriced") end
-    return (entry.stale and "~" or "")..money(entry.cost)
+    return money(entry.cost,size,entry.stale)
+end
+
+-- The shopping receipt uses the ledger, never the raw counts printed
+-- on the comparison page. One stack can be allocated to several crates.
+local function receipt()
+    local a = plan.allocated
+    local total = a.buy>0 and estimate(plan,14) or (plan.unchosen>0 and L("Unpriced") or L("No purchases needed"))
+    local lines = {L("AH estimate")..": "..total,L("Only purchases are priced. Owned items cost nothing here.")}
+    if plan.unknown then lines[#lines+1]=L("Some purchases have no price. The total is unknown.") end
+    if plan.stale then lines[#lines+1]=L("≈ Old or undated prices. Scan again before buying.") end
+    lines[#lines+1]="\n"..L("Allocated items")
+    lines[#lines+1]=L("Bags")..": "..a.bags.."   ·   "..L("Bank")..": "..a.bank.."   ·   "..L("Alts")..": "..a.alts
+    lines[#lines+1]=L("Buy at AH")..": "..a.buy
+    if a.wait>0 then lines[#lines+1]=L("Waiting for stock: %d",a.wait) end
+    if plan.unchosen>0 then lines[#lines+1]=L("No bundle selected: %d",plan.unchosen) end
+    if plan.skipped>0 then lines[#lines+1]=L("Skipped: %d",plan.skipped) end
+    lines[#lines+1]="\n"..A.autoText(db.enabled)
+    if plan.manual>0 then
+        lines[#lines+1]=L("Manual sources: %d",plan.manual).."  ·  "..L("Source buttons override Auto for that crate.")
+    end
+    if db.enabled.drawer then
+        lines[#lines+1]=L("Settings").."  ·  "..L("General")
+    else
+        lines[#lines+1]=L(view=="shop" and "Click to return to your crates." or "Click to review pickups, purchases and Auto settings.")
+    end
+    return table.concat(lines,"\n")
+end
+
+local function shoppingSummary()
+    local text = {}
+    if plan.unchosen>0 then text[#text+1]=L("No bundle selected: %d",plan.unchosen) end
+    if plan.allocated.wait>0 then text[#text+1]=L("Waiting for stock: %d",plan.allocated.wait) end
+    if plan.skipped>0 then text[#text+1]=L("Skipped: %d",plan.skipped) end
+    if #text==0 then return L("Only the selected bundles") end
+    return table.concat(text,"  ·  ")
 end
 
 local function shopping(rows)
     local c = panel.theme.colors
-    back(rows,L("Shopping list"),plan.missing > 0 and L("%d unplanned · not included",plan.missing) or L("Only the selected bundles"))
+    back(rows,L("Shopping list"),shoppingSummary())
+    rows[1].tip=receipt()
     if #plan.buys > 0 then
         rows[#rows+1] = {key="export", label=L("Send to Auctionator"),icon="B", color=c.gold,
-            detail=L("Replace Crate Expectations list"), value=estimate(plan),
-            tip=L("Replace only the Auctionator list named Crate Expectations. No automatic purchases.")}
+            detail=L("Replace Crate Expectations list"), value=estimate(plan,12),
+            tip=receipt().."\n"..L("Replace only the Auctionator list named Crate Expectations. No automatic purchases.")}
     end
     for _, used in ipairs(plan.picks) do
         local m, collect = used.mat, used.bank+used.alts
         local detail = L("%d in bags · %d bank · %d alts",used.bags,used.bank,used.alts)
         local function line(kind,label,value,tint)
             rows[#rows+1] = {key=kind..":"..m.name, label=label,texture=m.icon,
-                icon="I", value=value, detail=detail, color=tint, tip=source(m), mat=m,
+                icon="I", value=value, detail=detail, color=tint, tip=allocation(used), mat=m,
                 iconTip=Skillet and L("Right-click: find in the open Skillet profession.")}
         end
         if collect > 0 then
             line("collect",L("Pick up %d × %s",collect,m.name),L("Collect"),c.mint)
         end
         if used.buy > 0 then
-            line("buy",L("Buy %d × %s",used.buy,m.name),estimate(used),c.gold)
+            line("buy",L("Buy %d × %s",used.buy,m.name),estimate(used,12),c.gold)
         end
     end
-    if #rows == 1 and plan.ready > 0 then
+    if #rows == 1 and plan.ready==plan.total then
         rows[1].detail = L("%d / %d ready in bags",plan.ready,plan.total)
     end
 end
@@ -110,10 +162,10 @@ end
 local function overview(rows)
     if plan.total == 0 then return end
     local c = panel.theme.colors
-    local amount = #plan.buys > 0 and estimate(plan) or L("View")
+    local amount = #plan.buys > 0 and estimate(plan,12) or L("View")
     rows[1] = {key="shopping",label=L("Shopping list"),icon="B",value=amount,color=c.gold,
-        detail=plan.missing>0 and L("%d crates need a choice",plan.missing) or L("%d ready · %d items to buy",plan.ready,#plan.buys),
-        tip=L("Ready means all materials are in your bags. Click for pickups and purchases.")}
+        detail=plan.missing>0 and shoppingSummary() or L("%d ready · %d items to buy",plan.ready,plan.allocated.buy),
+        tip=receipt()}
     local ordered = {}
     for i, row in ipairs(plan.rows) do ordered[i] = row end
     table.sort(ordered,function(a,b)
@@ -133,8 +185,8 @@ local function overview(rows)
             detail = (row.pin and L("Pin").." · " or "")..L(fmt,o.need,o.mat.name,o.buy > 0 and o.buy or o.bank+o.alts)
         end
         rows[#rows+1] = {key=row.key,label=label,detail=detail,texture=crate.texture or icon,
-            value=o and status(o) or (crate.blocked and "—" or L("Compare")), color=o and color(o) or c.dim,
-            complete=o and o.rank == 1, open=row,tip=detail..(o and "\n"..source(o.mat) or "")..(#row.options > 0 and "\n"..L("Click to compare all bundles.") or "")}
+            value=o and status(o,12) or (crate.blocked and "—" or L("Compare")), color=o and color(o) or c.dim,
+            complete=o and o.rank == 1, open=row,tip=detail..(o and "\n"..allocation(o) or "")..(#row.options > 0 and "\n"..L("Click to compare all bundles.") or "")}
     end
 end
 
@@ -155,7 +207,7 @@ local function deskView()
     end
     local v = {list=list,row=row,shop=view=="shop",plan=plan,items={},money=money,
         key=row and row.key or view,saved=plan.total>0,title=L("Crates"),
-        prices=L("Recheck"),total=(#plan.buys==0 and plan.missing>0) and L("View") or estimate(plan),subtitle="",hint="",nextLabel="",empty=L("No Waylaid Crates in your bags.")}
+        prices=L("Recheck"),total=(#plan.buys==0 and plan.missing>0) and L("View") or estimate(plan,16),subtitle="",hint="",nextLabel="",empty=L("No Waylaid Crates in your bags.")}
     local n = {[4]=0,[5]=0,[6]=0}
     for _,rank in pairs(plan.scan or {}) do n[rank]=n[rank]+1 end
     if plan.scan then v.prices=L("%d old · %d unknown · %d limited",n[4],n[5],n[6]) end
@@ -164,18 +216,20 @@ local function deskView()
     end
     if v.shop then
         v.title = L("Shopping list")
-        v.subtitle = plan.missing>0 and L("%d unplanned · not included",plan.missing) or L("Only the selected bundles")
-        v.empty = L("No purchases needed")
+        v.subtitle = shoppingSummary()
+        v.empty = plan.unchosen>0 and L("Pick a bundle") or L("No purchases needed")
         for _,used in ipairs(plan.picks) do
-            if used.bank+used.alts+used.buy>0 then
+            if used.bank+used.alts+used.buy+used.wait>0 then
                 used.need = used.bags+used.bank+used.alts+used.buy+used.wait
                 local m = used.mat
                 v.items[#v.items+1]={key="cart:"..m.name,mat=m,option=used,label=m.name,
-                    tip=source(m).."\n"..A.fetchText(used),value=used.buy>0 and estimate(used) or L("Collect"),
-                    color=used.buy>0 and panel.theme.colors.gold or panel.theme.colors.mint}
+                    tip=allocation(used),value=used.buy>0 and estimate(used,13) or
+                        (used.wait>0 and L("Wait for %d",used.wait) or L("Collect")),
+                    color=used.buy>0 and panel.theme.colors.gold or
+                        (used.wait>0 and panel.theme.colors.amber or panel.theme.colors.mint)}
             end
         end
-        v.nextLabel=L("%d ready · %d items to buy",plan.ready,#plan.buys)
+        v.nextLabel=L("%d ready · %d items to buy",plan.ready,plan.allocated.buy)
         if #plan.buys>0 then
             v.export=true
             v.hint=L("Replace Crate Expectations list")
@@ -236,8 +290,16 @@ local function draw()
             detail=L("%d old · %d unknown · %d limited",n[4],n[5],n[6]),color=panel.theme.colors.amber,
             tip=L("Run a full scan in Auctionator or Mastercraft, then click to reread prices. No scan starts automatically.")})
     end
+    -- The drawer recycles its row frames on every refresh. Only restore
+    -- the tip if that same item is still under the pointer afterwards.
+    local owner=GameTooltip:IsShown() and GameTooltip:GetOwner()
+    local parent=owner and owner:GetParent()
+    local hovered=parent and parent:GetParent()==panel.viewport and owner.data and owner.data.key
     panel:Render({{key="crates",rows=rows}}, {start=start,flat=true,compact=true,wholeRows=true,
         depth=(current or view=="shop") and 2 or 1,empty=L("No Waylaid Crates in your bags.")})
+    if hovered and owner:IsVisible() and owner.data and owner.data.key==hovered and owner:IsMouseOver() then
+        owner:GetScript("OnEnter")(owner)
+    end
     if transition then panel:Reveal(transition)
     elseif old and old ~= panel:GetHeight() then panel:Slide(old,panel:GetHeight()) end
 end
@@ -311,6 +373,13 @@ local function dispatch(item,button,owner)
     local row
     for _, r in ipairs(plan.rows) do if r.key==selected then row=r; break end end
     if key=="gear" then page("General"); return end
+    if key=="auto:bank" or key=="auto:alts" then
+        local source=key:sub(6)
+        db.enabled[source]=db.enabled[source]==false
+        refresh()
+        if settings:IsShown() then settings.options.redraw() end
+        return
+    end
     if key=="close" then desk:Hide(); return end
     if key=="freeze" then A.freeze(plan); refresh(); return end
     if key=="scan" or key=="export" then click(item); return end
@@ -400,8 +469,7 @@ local function buildSettings(class)
     local function render()
         local e = db.enabled
         local general = {key="General",name="General",rows={
-            {key="bank",label=L("Use bank stock"),detail=L("Collect before buying"),on=e.bank~=false},
-            {key="alts",label=L("Use alt stock"),detail=L("Same server and faction"),on=e.alts~=false},
+            A.stockSetting("bank",e), A.stockSetting("alts",e),
             {key="drawer",label=L("Drawer mode"),detail=L("Off for a floating window"),on=e.drawer},
             {key="minimap",label=L("Minimap button"),detail=L("Right-click for settings"),on=e.minimap},
         }}
@@ -460,7 +528,7 @@ end
 
 function A.initPanel(saved, choices, update)
     db, pins, refresh = saved, choices, update
-    plan = {total=0,ready=0,rows={}}
+    plan = A.plan({},{},{},{})
     local _,class = UnitClass("player")
     if db.classTheme and UI.hasTheme(class) then
         db.theme = db.theme and db.theme:match(":art$") and UI.variants[class].id or class

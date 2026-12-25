@@ -100,6 +100,7 @@ local function reserve(p, used, pick)
     if pick.buy > 0 and used.buy == 0 then p.buys[#p.buys+1] = used end
     for _, source in ipairs({"bags","bank","alts","buy","wait"}) do
         used[source] = used[source] + pick[source]
+        p.allocated[source] = p.allocated[source] + pick[source]
     end
     for _, move in ipairs(pick.transfers) do
         local total = used.taken[move.name]
@@ -213,16 +214,19 @@ local function allocate(p, row, ledger, stock, enabled, limit)
     if pick and pick.wait > 0 then row.wait = pick.wait end
     if not pick or not pick.mat.id or crate.blocked then
         p.missing = p.missing + 1
+        p.unchosen = p.unchosen + 1
         return
     end
     row.pick = pick
+    if row.source~="auto" then p.manual=p.manual+1 end
     if row.wait then p.missing = p.missing + 1 end
     if pick.rank == 1 then p.ready = p.ready + 1 end
     reserve(p, ledger[pick.mat.name], pick)
 end
 
 function A.plan(crates, stock, pins, enabled)
-    local p = {rows={}, picks={}, buys={}, total=0, ready=0, cost=0, missing=0, skipped=0}
+    local p = {rows={}, picks={}, buys={}, total=0, ready=0, cost=0, missing=0, skipped=0,
+        allocated={bags=0,bank=0,alts=0,buy=0,wait=0}, manual=0, unchosen=0}
     local ledger, order = {}, {{},{},{},{},{},{},{}}
     for _, crate in ipairs(crates) do
         for i=1,crate.count do
