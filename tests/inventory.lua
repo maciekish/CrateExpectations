@@ -22,6 +22,18 @@ h.enemy={realm="Example",faction="Horde",bags={[1]=999}}
 local _,mixed = inventory(true)
 assert(mixed.Silverleaf.alts==7 and #mixed.Silverleaf.owners==1, "newest per location; ignore wrong realm/faction")
 assert(h.me.bank[1]==3 and h.me.bags[1]==6)
+-- The source picker cycles through transferable copies in a stable order,
+-- even when the character snapshots come from different providers.
+h.zed = {name="Zed",realm="Example",faction="Alliance",bags={[1]=4},bagsBound={[1]=3}}
+MastercraftDB.chars.ada = {name="Ada",realm="Example",faction="Alliance"}
+MastercraftDB.inv.ada = {bank={[1]=9},bankBound={[1]=7},bankScanned=S.now-42}
+local _,sorted = inventory()
+local owners = sorted.Silverleaf.owners
+assert(sorted.Silverleaf.alts==10 and #owners==3)
+assert(owners[1].name=="Ada" and owners[1].bank==2 and owners[1].bankTime==S.now-42)
+assert(owners[2].name=="Rowan" and owners[2].bags==4 and owners[2].bank==3)
+assert(owners[3].name=="Zed" and owners[3].bags==1 and owners[3].bank==0)
+
 S.bags[6]={}
 inventory(true)
 assert(h.me.bank[1]==3, "cold bank clobbered snapshot")

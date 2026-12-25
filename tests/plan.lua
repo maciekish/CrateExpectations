@@ -122,3 +122,146 @@ assert(not p.rows[1].pin and p.rows[1].pick.mat.name=="B","uncached pin supersed
 stock.A.id,stock.A.bags,stock.A.quote.available=100,0,0
 p=plan(crate(1,1,1),stock,{["7:1"]="A"})
 assert(not p.rows[1].pin and p.rows[1].pick.mat.name=="B","thin pin superseded a valid choice")
+
+-- Explicit saved instructions are constraints. A vanished market, owner
+-- or even a changed crate label must not silently select an alternative.
+local function saved(source, alt)
+    return {name="A", source=source, alt=alt}
+end
+
+stock = {A=item("A",2,3,8,{unit=5}), B=item("B",99,0,0,{unit=1})}
+local owners = {{name="Zed",bags=4,bank=1},{name="Ada",bags=1,bank=2}}
+stock.A.owners = owners
+local function single(source, alt, need)
+    local pins = {["7:1"]=saved(source,alt)}
+    local result = plan(crate(1,need or 7,1),stock,pins,{bank=false,alts=false})
+    local row = result.rows[1]
+    assert(row.source == source and row.alt == alt and row.pin and row.pin.mat.name == "A")
+    assert(row.pick == row.pin and not row.skip)
+    return result,row,row.pick
+end
+
+local row, pick
+p, row, pick = single("bags")
+assert(pick.bags == 2 and pick.bank == 0 and pick.alts == 0 and pick.buy == 0)
+assert(row.wait == 5 and pick.wait == 5 and p.missing == 1 and not p.scan and #p.buys == 0)
+p, row, pick = single("bank")
+assert(pick.bags == 2 and pick.bank == 3 and pick.alts == 0 and pick.buy == 0)
+assert(row.wait == 2 and pick.wait == 2 and p.missing == 1 and #p.buys == 0)
+p, row, pick = single("alts","Ada")
+assert(pick.bank == 0 and pick.alts == 3 and pick.buy == 0 and row.wait == 2)
+local t = pick.transfers[1]
+assert(#pick.transfers == 1 and t.name == "Ada" and t.bags == 1 and t.bank == 2)
+p, row, pick = single("alts","Gone")
+assert(pick.alts == 0 and row.wait == 5 and #pick.transfers == 0 and not p.scan)
+p, row, pick = single("alts")
+assert(pick.alts == 5 and pick.bank == 0 and pick.wait == 0 and not row.wait and p.missing == 0)
+p, row, pick = single("ah")
+assert(pick.buy == 5 and pick.bags == 2 and pick.bank + pick.alts == 0 and p.cost == 25)
+p, row, pick = single("auto")
+assert(pick.buy == 5 and p.cost == 25, "only automatic sourcing follows disabled bank and alt preferences")
+p, row, pick = single("ah",nil,2)
+assert(p.ready == 1 and not row.wait and pick.buy == 0 and #p.buys == 0)
+
+-- A fixed owner on a later copy reserves first. The unrestricted alt
+-- then uses the balance, including the remainder of that owner's bank.
+stock.A.bags = 0
+p = plan(crate(3,2),stock,{["7:1"]=saved("alts"), ["7:2"]=saved("alts","Ada"), ["7:3"]=saved("alts")})
+assert(p.missing == 0 and #p.picks == 1 and #p.buys == 0 and p.picks[1].alts == 6)
+assert(p.rows[1].key == "7:1" and p.rows[2].pick.transfers[1].name == "Ada")
+assert(p.rows[2].pick.transfers[1].bags == 1 and p.rows[2].pick.transfers[1].bank == 1)
+local totals = {}
+for _, entry in ipairs(p.picks[1].transfers) do totals[entry.name]=entry end
+assert(#p.picks[1].transfers == 2 and totals.Ada.bags == 1 and totals.Ada.bank == 2)
+assert(totals.Zed.bags == 3 and totals.Zed.bank == 0)
+assert(owners[1].name == "Zed" and owners[2].bags == 1 and owners[2].bank == 2, "mutated stock snapshot")
+p = plan(crate(2,2),stock,{["7:1"]=saved("alts","Ada"), ["7:2"]=saved("alts","Ada")})
+assert(p.missing == 1 and p.rows[2].wait == 1 and p.picks[1].alts == 3)
+assert(#p.picks[1].transfers == 1 and p.picks[1].transfers[1].bank == 2)
+
+-- Multiple records with the same display name must neither debit an
+-- earlier transfer twice nor produce a negative source component.
+stock.A.owners = {{name="Ada",bags=1,bank=1},{name="Ada",bags=3,bank=0}}
+stock.A.alts = 5
+p = plan(crate(3,2),stock,{["7:1"]=saved("alts","Ada"),["7:2"]=saved("alts"),["7:3"]=saved("alts")})
+assert(p.picks[1].alts == 5 and p.picks[1].wait == 1 and #p.picks[1].transfers == 1)
+assert(p.picks[1].transfers[1].bags == 4 and p.picks[1].transfers[1].bank == 1)
+stock.A.owners, stock.A.alts = owners, 8
+
+local savedPins = {["7:1"]={name="A",source="bank",skip=true}, ["7:2"]=saved("bank")}
+p = plan(crate(2,3),stock,savedPins)
+assert(p.total == 2 and p.missing == 0 and p.skipped == 1 and p.ready == 0)
+assert(p.rows[1].skip and not p.rows[1].pick and #p.rows[1].options == 1 and p.rows[2].pick.bank == 3)
+assert(p.picks[1].bank == 3 and not p.scan and not p.shoppingScan)
+p = plan(crate(1,10),stock,{["7:1"]={skip=true}})
+assert(p.skipped == 1 and p.missing == 0 and #p.picks == 0 and p.rows[1].source == "auto")
+stock.A.quote = nil
+p, row, pick = single("auto")
+assert(row.wait == 7 and pick.buy == 0 and #p.buys == 0 and p.scan.A == 5 and not p.shoppingScan)
+p, row, pick = single("ah")
+assert(not row.wait and pick.buy == 7 and p.buys[1].unknown and p.unknown and p.shoppingScan.A == 5)
+stock.A.quote = {unit=1, available=3}
+p, row, pick = single("ah")
+assert(pick.thin and row.wait == 7 and pick.buy == 0 and p.missing == 1 and p.scan.A == 6)
+assert(#p.buys == 0 and not p.unknown and not p.shoppingScan)
+stock.A.id = nil
+p = plan(crate(1,7,1),stock,{["7:1"]=saved("ah")})
+assert(p.rows[1].pin and not p.rows[1].pick and p.rows[1].wait == 7 and p.missing == 1 and #p.buys == 0)
+p = plan(crate(1,7,1),stock,{["7:1"]={name="Old", source="ah"}})
+assert(not p.rows[1].pick and p.missing == 1 and #p.buys == 0)
+print("PASS: saved sources, deficits, transfers, skips and disappearing choices")
+
+-- Mandatory sources share bags. Exhaust both display orders; a purchase
+-- cannot take the few carried items a no-AH source needs to finish.
+local function pair(first, second, bags, bank, alts, enabled, buy, price)
+    local m = item("A",bags,bank,alts,price)
+    m.owners = {{name="Ada",bags=alts,bank=0}}
+    for _, picks in ipairs({{first,second},{second,first}}) do
+        local result = plan(crate(2,10),{A=m},{["7:1"]=picks[1],["7:2"]=picks[2]},enabled)
+        local used = result.picks[1]
+        assert(result.missing == 0 and used.wait == 0 and used.buy == buy,
+            ("%s + %s: expected %d buys; got %d buys and %d waiting"):format(
+                picks[1].source,picks[2].source,buy,used.buy,used.wait))
+        assert(used.bags <= bags and used.bank <= bank and used.alts <= alts)
+        assert(used.bags+used.bank+used.alts+used.buy == 20)
+        assert(result.cost == (price and price.unit*buy or 0))
+        assert(not not result.unknown == (not price and buy > 0))
+        assert(#result.buys == (buy > 0 and 1 or 0))
+        for _, r in ipairs(result.rows) do
+            local o = r.pick
+            assert(o.bags+o.bank+o.alts+o.buy == 10)
+            if r.source == "bank" then assert(o.alts+o.buy == 0) end
+            if r.source == "ah" then assert(o.bank+o.alts == 0) end
+            if r.source == "alts" then assert(o.bank+o.buy == 0) end
+        end
+    end
+end
+local off, quote = {bank=false,alts=false}, {unit=5}
+pair(saved("bank"), saved("ah"), 10,10,0,{},0,quote)
+pair(saved("bank"), saved("ah"), 8,6,0,off,6,quote)
+pair(saved("bank"), saved("ah"), 8,6,0,off,6,nil)
+pair(saved("bank"), saved("alts"), 10,5,5,off,0,nil)
+pair(saved("bank"), saved("alts","Ada"), 10,5,5,{},0,quote)
+pair(saved("bank"), saved("auto"), 10,10,0,off,0,nil)
+pair(saved("alts","Ada"), saved("auto"), 6,8,6,{alts=false},0,quote)
+pair(saved("alts"), saved("auto"), 10,0,5,off,5,quote)
+pair(saved("ah"), saved("auto"), 10,5,0,{},5,nil)
+pair(saved("bags"), saved("bank"), 12,8,0,{},0,quote)
+pair(saved("bags"), saved("alts","Ada"), 11,0,9,{},0,quote)
+pair(saved("alts","Missing"), saved("alts"), 10,0,10,off,0,nil)
+
+-- Every preview follows the selected source, including a named owner.
+-- What the user sees must match the allocation after changing material.
+local previewStock = {A=item("A",0,10,0,quote), B=item("B",1,3,6,quote)}
+previewStock.B.owners={{name="Ada",bags=1,bank=1},{name="Zed",bags=4,bank=0}}
+for _,choice in ipairs({saved("bags"),saved("bank"),saved("alts","Ada"),saved("alts"),saved("ah")}) do
+    local before = plan(crate(1,10,10),previewStock,{["7:1"]=choice})
+    local comparison
+    for _, o in ipairs(before.rows[1].options) do if o.mat.name=="B" then comparison=o end end
+    choice.name = "B"
+    local after = plan(crate(1,10,10),previewStock,{["7:1"]=choice}).rows[1].pick
+    for _,field in ipairs({"bags","bank","alts","buy","cost","wait","rank"}) do
+        assert(comparison[field]==after[field],choice.source..": mismatched preview "..field)
+    end
+end
+print("PASS: mixed-source bag reservations in both orders and accurate source previews")

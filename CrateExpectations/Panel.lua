@@ -1,7 +1,7 @@
 local addonName, A = ...
 local UI, L = SwicUI, A.L
 local title, icon = "Crate Expectations", "Interface\\AddOns\\CrateExpectations\\Badge"
-local db, panel, settings, sync, page, selected, view, plan, pins, refresh
+local desk, db, panel, settings, sync, page, selected, view, plan, pins, refresh
 local tabs = {"Crates","Settings"}
 local pages = {{key="General",name="General"}, {key="Theme",name="Theme"}, {key="Language",name="Language"}}
 
@@ -23,6 +23,7 @@ end
 local function status(o)
     if o.rank == 1 then return L("Ready") end
     if o.rank == 2 then return L("Collect") end
+    if o.rank == 8 then return L("Wait for %d",o.wait) end
     if o.thin then return L("Low stock") end
     return (o.rank == 4 and "~" or "")..money(o.cost)
 end
@@ -119,7 +120,7 @@ local function overview(rows)
         local x, y = a.pick, b.pick
         local tierA, tierB = x and x.rank or 7, y and y.rank or 7
         if tierA ~= tierB then return tierA < tierB end
-        if x and x.cost ~= y.cost then return x.cost < y.cost end
+        if x and x.cost ~= y.cost then return (x.cost or math.huge) < (y.cost or math.huge) end
         if a.crate.id ~= b.crate.id then return a.crate.id < b.crate.id end
         return a.index < b.index
     end)
@@ -137,7 +138,81 @@ local function overview(rows)
     end
 end
 
+local function deskView()
+    local list = {}
+    overview(list)
+    local row
+    if plan.total==0 then view, selected = nil, nil end
+    if view~="shop" then
+        for _,r in ipairs(plan.rows) do if r.key==selected then row=r end end
+        if not row then
+            for _,entry in ipairs(list) do
+                if entry.open and not entry.open.skip and not entry.open.crate.blocked then row=entry.open; break end
+            end
+            row = row or plan.rows[1]
+            selected = row and row.key
+        end
+    end
+    local v = {list=list,row=row,shop=view=="shop",plan=plan,items={},money=money,
+        key=row and row.key or view,saved=plan.total>0,title=L("Crates"),
+        prices=L("Recheck"),total=(#plan.buys==0 and plan.missing>0) and L("View") or estimate(plan),subtitle="",hint="",nextLabel="",empty=L("No Waylaid Crates in your bags.")}
+    local n = {[4]=0,[5]=0,[6]=0}
+    for _,rank in pairs(plan.scan or {}) do n[rank]=n[rank]+1 end
+    if plan.scan then v.prices=L("%d old · %d unknown · %d limited",n[4],n[5],n[6]) end
+    for _,r in ipairs(plan.rows) do
+        if not r.saved and not r.crate.blocked then v.saved=false end
+    end
+    if v.shop then
+        v.title = L("Shopping list")
+        v.subtitle = plan.missing>0 and L("%d unplanned · not included",plan.missing) or L("Only the selected bundles")
+        v.empty = L("No purchases needed")
+        for _,used in ipairs(plan.picks) do
+            if used.bank+used.alts+used.buy>0 then
+                used.need = used.bags+used.bank+used.alts+used.buy+used.wait
+                local m = used.mat
+                v.items[#v.items+1]={key="cart:"..m.name,mat=m,option=used,label=m.name,
+                    tip=source(m).."\n"..A.fetchText(used),value=used.buy>0 and estimate(used) or L("Collect"),
+                    color=used.buy>0 and panel.theme.colors.gold or panel.theme.colors.mint}
+            end
+        end
+        v.nextLabel=L("%d ready · %d items to buy",plan.ready,#plan.buys)
+        if #plan.buys>0 then
+            v.export=true
+            v.hint=L("Replace Crate Expectations list")
+        end
+    elseif row then
+        local entries = {}
+        compare(entries,row)
+        for i=2,#entries do v.items[#v.items+1]=entries[i] end
+        v.title, v.subtitle = row.crate.label,entries[1].detail
+        local o = row.pick
+        v.empty = row.crate.blocked and L(row.crate.blocked) or v.empty
+        if row.skip then
+            v.subtitle=L("Skipped crates are excluded from shopping.")
+        elseif row.crate.unread then
+            v.read = true
+        elseif o then
+            v.nextLabel = L("%d × %s",o.need,o.mat.name)
+            v.hint = L("Use %d bags · %d bank · %d alts · buy %d",o.bags,o.bank,o.alts,o.buy)
+            if row.wait then v.nextLabel=v.nextLabel.."  ·  "..L("Wait for %d",row.wait) end
+            v.fill = o.bags == o.need
+            v.bank = o.bank>0 and plan.atBank
+            if o.bank>0 and not plan.atBank then v.nextLabel=L("Visit your bank").."  ·  "..v.nextLabel end
+            if o.alts>0 then
+                v.nextLabel=A.fetchText(o)..(row.wait and "  ·  "..L("Wait for %d",row.wait) or "")
+            elseif row.alt and row.wait then
+                v.nextLabel=row.alt.."  ·  "..L("Wait for %d",row.wait)
+            end
+        elseif not row.crate.blocked then
+            v.nextLabel = L("Pick a bundle")
+            v.hint = L("Scan recommended")
+        end
+    end
+    return v
+end
+
 local function draw()
+    if not db.enabled.drawer then desk:Paint(deskView()); return end
     local old = db.enabled.drawer and panel:IsShown() and panel:GetHeight()
     local transition = panel:Restore()
     local start = panel:Layout(1,db.enabled.drawer,L("%d / %d ready in bags",plan.ready,plan.total))
@@ -170,7 +245,7 @@ end
 local function redraw()
     panel:SetProgress({total=plan.total,missing=plan.total-plan.ready,showEmpty=true},
         panel:IsShown() and not panel:IsClosing())
-    if panel:IsShown() and not panel:IsClosing() then draw() end
+    if (desk and desk:IsShown()) or (panel:IsShown() and not panel:IsClosing()) then draw() end
 end
 
 local function click(row)
@@ -194,7 +269,7 @@ local function click(row)
     elseif row.option then
         local o = row.option
         if o.thin or not o.mat.id then return end
-        if pins[selected] == o.mat.name then pins[selected] = nil else pins[selected] = o.mat.name end
+        for _, r in ipairs(plan.rows) do if r.key==selected then A.choose(r,"material",o) end end
         refresh()
         return
     elseif row.key == "shopping" then view = "shop"
@@ -205,8 +280,90 @@ local function click(row)
     draw()
 end
 
+-- Each source is a direct choice. For multiple alts use the same
+-- searchable-by-eye, one-name-per-line menu as other SwicUI addons.
+local function altPicker(owner,row,o)
+    local owners = o.mat.owners
+    local function choose(name)
+        if selected~=row.key or view=="shop" or not desk:IsShown() then return end
+        for _,r in ipairs(plan.rows) do
+            local now = r.pin or r.pick
+            if r.key==row.key and now and now.mat.name==o.mat.name and not r.skip then
+                A.choose(r,"alts",now,name)
+                refresh()
+                return
+            end
+        end
+    end
+    if #owners<2 then choose(owners[1] and owners[1].name); return end
+    panel.ui.contextMenu(owner,function(_,menu)
+        menu:CreateTitle(L("Choose an alt").." · "..o.mat.name)
+        menu:SetScrollMode(300)
+        menu:CreateButton(L("Alts").."  ·  "..o.mat.alts,function() choose(nil) end)
+        for _,alt in ipairs(owners) do
+            menu:CreateButton(alt.name.."  ·  "..(alt.bags+alt.bank),choose,alt.name)
+        end
+    end)
+end
+
+local function dispatch(item,button,owner)
+    local key = item.key
+    local row
+    for _, r in ipairs(plan.rows) do if r.key==selected then row=r; break end end
+    if key=="gear" then page("General"); return end
+    if key=="close" then desk:Hide(); return end
+    if key=="freeze" then A.freeze(plan); refresh(); return end
+    if key=="scan" or key=="export" then click(item); return end
+    if key=="shopping" then
+        view = view~="shop" and "shop" or nil
+    elseif key=="leftUp" or key=="leftDown" then
+        desk:Page("left",key=="leftUp" and 6 or -6); return
+    elseif key=="rightUp" or key=="rightDown" then
+        desk:Page("right",key=="rightUp" and 5 or -5); return
+    elseif item.open then
+        selected, view = key, nil
+    elseif item.option and button=="RightButton" then
+        local ok, message=A.skillet(item.option.mat.name)
+        if not ok then print(title..": "..L(message)) end
+        return
+    elseif row and view~="shop" then
+        if key=="withdraw" then
+            local old=row.pick
+            if not old or not refresh() then return end
+            for _,r in ipairs(plan.rows) do
+                if r.key==row.key and r.pick and r.pick.mat.id==old.mat.id and r.pick.bank==old.bank
+                    and r.pick.mat.bags==old.mat.bags and old.bank>0 then
+                    local ok, msg=A.withdraw(r,plan.atBank)
+                    if not ok then print(title..": "..L(msg)) end
+                    return
+                end
+            end
+            print(title..": "..L("The crate or stock changed. Refresh and try again."))
+            return
+        end
+        local sourceKey=key:match("^src:(%a+)$")
+        if row.crate.blocked or (row.skip and key~="skip") then return end
+        if sourceKey then
+            local o=row.pin or row.pick
+            if not o then print(title..": "..L("Select a bundle first.")); return end
+            if sourceKey=="alts" then altPicker(owner,row,o); return end
+        end
+        if key=="skip" or sourceKey or item.option then
+            A.choose(row,sourceKey or (item.option and "material" or "skip"),item.option)
+            refresh()
+            return
+        end
+    end
+    draw()
+end
+
 local function open(index,peek)
     if index == 2 then page("General"); return end
+    if not db.enabled.drawer then
+        if desk:IsShown() then desk:Hide()
+        else refresh(); desk:Resize(); draw(); desk:Show() end
+        return
+    end
     if not peek and panel:ClaimDrawer() then return end
     if panel:IsShown() and not panel:IsClosing() then
         if db.enabled.drawer then panel:Slide(panel:GetHeight(),0) else panel:Hide() end
@@ -281,8 +438,12 @@ local function buildSettings(class)
         local enabled = not row.on
         db.enabled[row.key] = enabled
         if row.key == "drawer" then
-            if panel:IsClosing() then panel:Hide() end
+            local visible = desk:IsShown() or (panel:IsShown() and not panel:IsClosing())
+            desk:Hide()
+            if view=="shop" then selected=nil end
+            panel:Hide()
             panel:SetDrawer(enabled)
+            if visible then open(1) end
         elseif row.key == "minimap" then minimap(enabled) end
         refresh()
         render()
@@ -293,8 +454,8 @@ local function buildSettings(class)
     end)
     settings = UI.new({id=addonName.."Settings",title=title,translate=L,tabs=tabs,logo=logo,sidebar=page,
         open=open,select=open,redraw=render,click=change,
-        scaleChanged=function(n) db.scalePercent=n; panel:Resize() end},pos)
-    sync = UI.bindThemes(panel,settings,db,class)
+        scaleChanged=function(n) db.scalePercent=n; panel:Resize(); desk:Resize() end},pos)
+    sync = UI.bindThemes(panel,settings,db,class,redraw)
 end
 
 function A.initPanel(saved, choices, update)
@@ -317,6 +478,7 @@ function A.initPanel(saved, choices, update)
         hidden=function() panel.bar:PointChevron(false) end,
         minimapTip="Left-click: crates. Right-click: settings."}
     panel = UI.new(opts,db)
+    desk = A.newDesk(db,panel,dispatch)
     buildSettings(class)
     SLASH_CRATEEXPECTATIONS1 = "/crates"
     SLASH_CRATEEXPECTATIONS2 = "/crateexpectations"
@@ -332,5 +494,5 @@ function A.display(result)
 end
 
 function A.visible()
-    return panel and panel:IsShown() and not panel:IsClosing()
+    return (desk and desk:IsShown()) or (panel and panel:IsShown() and not panel:IsClosing())
 end

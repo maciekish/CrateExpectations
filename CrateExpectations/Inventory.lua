@@ -40,6 +40,8 @@ local function read(bag, slot, spell)
     return list
 end
 
+A.readLabel = read
+
 local function contents(ids, inspect)
     local counts, bound = {}, {}
     for _, bag in ipairs(ids) do
@@ -138,13 +140,14 @@ function A.inventory(history, atBank, now, onNames)
         local min = select(5,C_Item.GetItemInfo(id)) or 0
         local options = unread and {} or read(bag,slot,spell)
         local blocked
-        if unread then blocked = "Read the label"
+        if min > level then blocked = A.L("Requires level %d",min)
+        elseif unread then blocked = "Read the label"
         elseif #options == 0 then
             blocked, pending = "Label not loaded", true
             if spell then C_Spell.RequestLoadSpellData(spell) end
-        elseif min > level then blocked = A.L("Requires level %d",min) end
+        end
         crates[#crates+1] = {id=id, label=label ~= "" and label or name, texture=info.iconFileID,
-            options=options, blocked=blocked}
+            options=options, blocked=blocked, unread=unread and level>=min}
         for _, req in ipairs(options) do
             local mat = stock[req.name] or {name=req.name, owners={}, alts=0}
             mat.id = req.id or mat.id or A.cachedID(req.name)
@@ -182,7 +185,7 @@ function A.inventory(history, atBank, now, onNames)
     end
     for _, crate in ipairs(crates) do crate.count = counts[crate.id] end
     table.sort(crates,function(a,b) return a.id < b.id end)
-    if not next(stock) then return crates, stock, pending end
+    if not next(stock) then return crates, stock, pending, counts end
     local alts = characters(history,me,realm,faction)
     for _, mat in pairs(stock) do
         if not mat.id then
@@ -217,11 +220,12 @@ function A.inventory(history, atBank, now, onNames)
             local carried = C_Item.GetItemCount(id)
             mat.bank = all and carried and math.max(0,all-carried) or mine.bank and mine.bank[id] or 0
             addAlts(mat,alts)
+            table.sort(mat.owners,function(a,b) return a.name < b.name end)
             mat.icon = C_Item.GetItemIconByID(id)
         else
             pending = true
         end
         if id then mat.quote = A.quote(id,mat.name,now) end
     end
-    return crates, stock, pending
+    return crates, stock, pending, counts
 end

@@ -3,7 +3,7 @@
 ## Notes: Compare Waylaid Crate bundles and shop only for the shortfall. /crates
 ## Author: maciekish
 ## X-Website: https://github.com/maciekish/CrateExpectations
-## Version: 0.1.0
+## Version: 0.2.0
 ## Dependencies: SwicUI
 ## OptionalDeps: Auctionator, Mastercraft, Skillet
 ## SavedVariables: CrateExpectationsStock
@@ -15,5 +15,9 @@ Language.lua
 Market.lua
 Inventory.lua
 Plan.lua
+Bank.lua
+Tasks.lua
+Fill.lua
+Desk.lua
 Panel.lua
 Main.lua

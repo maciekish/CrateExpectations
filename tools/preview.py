@@ -32,6 +32,7 @@ def texture(name):
 preview.texture_source = texture
 lua = preview.LuaRuntime(unpack_returned_tuples=True)
 lua.globals().measure = preview.measure
+lua.globals().language = os.getenv("PREVIEW_LANGUAGE", "enUS")
 lua.execute("""
 sim = dofile("tests/client.lua")
 local Frame = getmetatable(UIParent).__index
@@ -48,7 +49,7 @@ function scene(theme,view,zoom)
     local drawer = dock ~= nil or view=="drawer" or view=="bar"
     sim.bags = view=="empty" and {[0]={}} or bags
     CrateExpectationsDB = {theme=theme,enabled={drawer=drawer},scalePercent=75,
-        drawerDock=dock,drawerAnchor=dock,drawerX=0,drawerY=0}
+        language=language,drawerDock=dock,drawerAnchor=dock,drawerX=0,drawerY=0}
     sim.load()
     UIParent:SetScale(zoom*PixelUtil.GetPixelToUIUnitFactor()/.75)
     Minimap:Hide()
@@ -59,7 +60,12 @@ function scene(theme,view,zoom)
         sim.nav(view)
     elseif view~="bar" then
         SlashCmdList.CRATEEXPECTATIONS()
-        if view=="compare" then sim.row("90:1"):Click() end
+        if not drawer then
+            CrateExpectationsWindow:Resize()
+            if view=="compare" or view=="bank" or view=="alt" then sim.row("90:1"):Click() end
+            if view=="bank" then sim.row("src:bank"):Click(); sim.fire("BANKFRAME_OPENED") end
+            if view=="alt" then sim.row("src:alts"):Click(); sim.row("freeze"):Click() end
+        end
         if view=="shop" then sim.row("shopping"):Click() end
     end
     f:Resize()
@@ -73,7 +79,7 @@ end
 
 themes = [t.id for t in lua.globals().SwicUI.themes.values()]
 themes += [t + ":art" for t in themes]
-views = ("window", "compare", "shop", "empty", "General", "Theme", "Language", "drawer", "bar", *preview.DOCKS)
+views = ("window", "compare", "bank", "alt", "shop", "empty", "General", "Theme", "Language", "drawer", "bar", *preview.DOCKS)
 warnings = set()
 zoom = int(os.getenv("ZOOM", 1))
 for theme in themes:

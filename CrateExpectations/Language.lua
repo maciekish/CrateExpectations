@@ -270,6 +270,135 @@ A.phrases = {
         "Skillet n’a pas pu rechercher cet objet.", "Skillet nie zdołał wyszukać tego przedmiotu.",
         "O Skillet não conseguiu buscar este item.", "Skillet не удалось найти этот предмет."
     },
+
+    ["To do"] = {"Aufgaben", "Pendientes", "À faire", "Do zrobienia", "A fazer", "Задачи"},
+    ["Bags"] = {"Taschen", "Bolsas", "Sacs", "Torby", "Bolsas", "Сумки"},
+    ["Bank"] = {"Bank", "Banco", "Banque", "Bank", "Banco", "Банк"},
+    ["Alts"] = {"Twinks", "Alts", "Rerolls", "Alty", "Alts", "Альты"},
+    ["AH"] = {"AH", "Subasta", "HV", "AH", "Leilão", "Аукцион"},
+    ["Need"] = {"Bedarf", "Total", "Requis", "Trzeba", "Total", "Нужно"},
+    ["Buy"] = {"Kauf", "Falta", "Achat", "Kup", "Falta", "Куп."},
+    ["Cost"] = {"Kosten", "Coste", "Coût", "Koszt", "Custo", "Цена"},
+    ["Material"] = {"Material", "Material", "Matériau", "Materiał", "Material", "Материал"},
+    ["Source"] = {"Quelle", "Origen", "Source", "Źródło", "Origem", "Источник"},
+    ["Save plan"] = {"Plan speichern", "Guardar plan", "Enregistrer le plan", "Zapisz plan", "Salvar plano", "Сохранить план"},
+    ["Plan saved"] = {"Plan gespeichert", "Plan guardado", "Plan enregistré", "Plan zapisany", "Plano salvo", "План сохранён"},
+    ["Skip"] = {"Auslassen", "Omitir", "Ignorer", "Pomiń", "Pular", "Пропустить"},
+    ["Resume"] = {"Fortsetzen", "Reanudar", "Reprendre", "Wznów", "Retomar", "Вернуть"},
+    ["Skipped"] = {"Ausgelassen", "Omitida", "Ignorée", "Pominięto", "Ignorada", "Пропущено"},
+    ["Wait for %d"] = {"Auf %d warten", "Esperar %d", "Attendre %d", "Czekaj na %d", "Aguardar %d", "Подождать: %d"},
+    ["Fill crate"] = {"Kiste füllen", "Llenar caja", "Remplir la caisse", "Wypełnij skrzynię", "Encher caixa", "Наполнить ящик"},
+    ["Withdraw %d"] = {"%d abheben", "Retirar %d", "Retirer %d", "Wyjmij %d", "Retirar %d", "Взять из банка: %d"},
+    ["Fetch %d"] = {"%d holen", "Recoger %d", "Récupérer %d", "Odbierz %d", "Buscar %d", "Забрать: %d"},
+    ["Read label"] = {"Etikett lesen", "Leer etiqueta", "Lire l’étiquette", "Odczytaj etykietę", "Ler etiqueta", "Прочесть этикетку"},
+    ["Pick a bundle"] = {"Paket wählen", "Elige un lote", "Choisir un lot", "Wybierz zestaw", "Escolha um lote", "Выберите набор"},
+    ["Select a crate"] = {"Kiste wählen", "Elige una caja", "Choisir une caisse", "Wybierz skrzynię", "Escolha uma caixa", "Выберите ящик"},
+    ["Visit your bank"] = {"Zur Bank gehen", "Ve al banco", "Aller à la banque", "Odwiedź bank", "Vá ao banco", "Сходите в банк"},
+    ["Materials"] = {"Materialien", "Materiales", "Matériaux", "Materiały", "Materiais", "Материалы"},
+    ["Show plan"] = {"Plan anzeigen", "Ver plan", "Voir le plan", "Pokaż plan", "Ver plano", "Открыть план"},
+    ["No purchases needed"] = {"Kein Einkauf nötig", "No hace falta comprar", "Aucun achat nécessaire", "Nie trzeba nic kupować", "Nada a comprar", "Покупки не нужны"},
+    ["Choose an alt"] = {"Twink wählen", "Elige otro personaje", "Choisir un reroll", "Wybierz alta", "Escolha outro personagem", "Выберите альта"},
+    ["Not in combat"] = {"Nicht im Kampf", "Fuera de combate", "Hors combat", "Poza walką", "Fora de combate", "Вне боя"},
+    ["Saved"] = {"Gespeichert", "Guardado", "Enregistré", "Zapisano", "Salvo", "Сохранено"},
+    ["Use bags first, then the selected source."] = {
+        "Erst Taschen, dann die gewählte Quelle nutzen.", "Usa primero las bolsas y luego el origen elegido.",
+        "Utiliser les sacs en premier, puis la source choisie.", "Najpierw użyj zapasów z toreb, potem wybranego źródła.",
+        "Use primeiro as bolsas e depois a origem escolhida.", "Сначала из сумок, затем из выбранного источника."
+    },
+    ["Click to save the current material on every planned crate."] = {
+        "Klicken, um das Material für jede geplante Kiste zu speichern.", "Haz clic para guardar el material de cada caja del plan.",
+        "Cliquez pour enregistrer le matériau choisi pour chaque caisse du plan.", "Kliknij, aby zapisać materiał dla każdej skrzyni w planie.",
+        "Clique para salvar o material escolhido para cada caixa do plano.", "Нажмите, чтобы сохранить материал для каждого ящика в плане."
+    },
+    ["Ready to fill"] = {"Füllbereit", "Lista para llenar", "Prête à remplir", "Gotowa", "Pronta", "К заполнению"},
+    ["Short"] = {"Es fehlt etwas", "Falta material", "Incomplet", "Brakuje", "Falta material", "Не хватает"},
+    ["Skipped crates are excluded from shopping."] = {
+        "Ausgelassene Kisten zählen nicht zum Einkauf.", "Las cajas omitidas no se incluyen en la compra.",
+        "Les caisses ignorées sont exclues des achats.", "Pominięte skrzynie nie trafiają na listę zakupów.",
+        "Caixas ignoradas não entram na lista de compras.", "Пропущенные ящики не входят в список покупок."
+    },
+    ["Shopping list updated."] = {
+        "Einkaufsliste aktualisiert.", "Lista de compras actualizada.",
+        "Liste de courses actualisée.", "Zaktualizowano listę zakupów.",
+        "Lista de compras atualizada.", "Список покупок обновлён."
+    },
+    ["Select materials in your bags."] = {
+        "Wähle Material in deinen Taschen.", "Elige materiales de tus bolsas.",
+        "Choisissez les matériaux dans vos sacs.", "Wybierz materiały z toreb.",
+        "Escolha os materiais nas bolsas.", "Выберите материалы в сумках."
+    },
+    ["Combine into one stack."] = {
+        "Zu einem Stapel zusammenlegen.", "Agrupa en una sola pila.",
+        "Regroupez tout en une pile.", "Połącz w jeden stos.",
+        "Junte tudo em uma pilha.", "Объедините в одну стопку."
+    },
+    ["Close other interactions first."] = {
+        "Schließe erst die anderen Dialoge.", "Cierra antes las demás interacciones.",
+        "Fermez d’abord les autres dialogues.", "Najpierw zamknij inne okna interakcji.",
+        "Feche as outras interações primeiro.", "Сначала закройте другие диалоги."
+    },
+    ["Check your bags and try again."] = {
+        "Prüfe deine Taschen und versuche es erneut.", "Revisa tus bolsas e inténtalo de nuevo.",
+        "Vérifiez vos sacs et réessayez.", "Sprawdź torby i spróbuj ponownie.",
+        "Confira as bolsas e tente de novo.", "Проверьте сумки и повторите попытку."
+    },
+    ["Open your character bank first."] = {
+        "Öffne zuerst deine persönliche Bank.", "Abre primero el banco del personaje.",
+        "Ouvrez d’abord la banque du personnage.", "Najpierw otwórz bank postaci.",
+        "Abra primeiro o banco do personagem.", "Сначала откройте банк персонажа."
+    },
+    ["Finish combat or clear your cursor first."] = {
+        "Beende erst den Kampf oder leere den Mauszeiger.", "Sal del combate o suelta el objeto del cursor.",
+        "Terminez le combat ou libérez le curseur.", "Zakończ walkę lub odłóż przedmiot z kursora.",
+        "Saia do combate ou solte o item do cursor.", "Выйдите из боя или освободите курсор."
+    },
+    ["The crate or stock changed. Refresh and try again."] = {
+        "Kiste oder Bestand geändert. Aktualisieren und erneut versuchen.", "Cambió la caja o el inventario. Actualiza e inténtalo de nuevo.",
+        "La caisse ou le stock a changé. Actualisez et réessayez.", "Zmieniła się skrzynia lub zapasy. Odśwież i spróbuj ponownie.",
+        "A caixa ou o estoque mudou. Atualize e tente de novo.", "Ящик или запасы изменились. Обновите и повторите попытку."
+    },
+    ["No unlocked stack in your character bank."] = {
+        "Kein verfügbarer Stapel in deiner persönlichen Bank.", "No hay pilas desbloqueadas en el banco del personaje.",
+        "Aucune pile disponible dans la banque du personnage.", "Brak dostępnego stosu w banku postaci.",
+        "Não há pilhas disponíveis no banco do personagem.", "В банке персонажа нет доступных стопок."
+    },
+    ["Make room in your bags first."] = {
+        "Schaffe zuerst Platz in deinen Taschen.", "Haz sitio en tus bolsas primero.",
+        "Libérez d’abord de la place dans vos sacs.", "Najpierw zrób miejsce w torbach.",
+        "Abra espaço nas bolsas primeiro.", "Сначала освободите место в сумках."
+    },
+    ["Transfer failed. Check your bags and cursor."] = {
+        "Transfer fehlgeschlagen. Prüfe Taschen und Mauszeiger.", "Error al transferir. Revisa las bolsas y el cursor.",
+        "Échec du transfert. Vérifiez les sacs et le curseur.", "Przenoszenie nie powiodło się. Sprawdź torby i kursor.",
+        "Falha na transferência. Confira as bolsas e o cursor.", "Не удалось перенести. Проверьте сумки и курсор."
+    },
+    ["In your bags"] = {"In deinen Taschen", "En tus bolsas", "Dans vos sacs", "W torbach", "Nas suas bolsas", "В сумках"},
+    ["Select a bundle first."] = {
+        "Wähle zuerst ein Paket.", "Elige primero un lote.",
+        "Choisissez d’abord un lot.", "Najpierw wybierz zestaw.",
+        "Escolha um lote primeiro.", "Сначала выберите набор."
+    },
+    ["Next step"] = {"Nächster Schritt", "Siguiente paso", "Étape suivante", "Następny krok", "Próximo passo", "Далее"},
+    ["Pick up"] = {"Abholen", "Recoger", "Récupérer", "Odbierz", "Retirar", "Забрать"},
+    ["Plan"] = {"Plan", "Plan", "Plan", "Plan", "Plano", "План"},
+    ["Auto · click to change"] = {
+        "Auto · per Klick ändern", "Auto · clic para cambiar",
+        "Auto · cliquez pour changer", "Auto · kliknij, aby zmienić",
+        "Auto · clique para mudar", "Авто · нажмите для смены"
+    },
+    ["Save your choices"] = {"Auswahl speichern", "Guardar selección", "Enregistrer vos choix", "Zapisz wybór", "Salvar escolhas", "Сохранить выбор"},
+    ["Use your bags, bank and alts first."] = {
+        "Erst Taschen, Bank und Twinks nutzen.", "Usa primero bolsas, banco y otros personajes.",
+        "Utilisez d’abord les sacs, la banque et les rerolls.", "Najpierw użyj zapasów z toreb, banku i altów.",
+        "Use bolsas, banco e outros personagens primeiro.", "Сначала из сумок, банка и от альтов."
+    },
+    ["Select a material to plan this crate."] = {
+        "Wähle ein Material für diese Kiste.", "Elige un material para esta caja.",
+        "Choisissez un matériau pour cette caisse.", "Wybierz materiał do tej skrzyni.",
+        "Escolha um material para esta caixa.", "Выберите материал для ящика."
+    },
+    ["Review purchases"] = {"Einkäufe prüfen", "Revisar compras", "Vérifier les achats", "Sprawdź zakupy", "Revisar compras", "Проверить покупки"},
+    ["Follow prices"] = {"Preise verfolgen", "Seguir precios", "Suivre les prix", "Śledź ceny", "Acompanhar preços", "Следить за ценами"},
 }
 
 function A.L(key, ...)

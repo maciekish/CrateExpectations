@@ -3,6 +3,9 @@ local wow = dofile(library.."/tests/wow.lua")
 local F = getmetatable(UIParent).__index
 local S = {wow=wow, now=1800000000, price=150, level=40, bank=3, carried=6}
 local listeners, timers
+function F:SetAttribute(k,v) self.attrs=self.attrs or {}; self.attrs[k]=v end
+function F:GetAttribute(k) return self.attrs and self.attrs[k] end
+function InCombatLockdown() return false end
 function F:RegisterEvent(event) listeners[event] = self end
 function S.fire(event,...)
     listeners[event]:Fire("OnEvent",event,...)
